@@ -12,18 +12,53 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: InstCombine Feed
-        uses: gacts/github-issues-rss@v1
-        with:
-          repo: llvm/llvm-project
-          labels: good first issue,llvm:instcombine
-          output: instcombine.xml
-      - name: Clang Frontend Feed
-        uses: gacts/github-issues-rss@v1
-        with:
-          repo: llvm/llvm-project
-          labels: good first issue,clang:frontend
-          output: clang.xml
+      - name: Generate RSS XMLs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - << 'EOF'
+          import urllib.request, urllib.parse, json, html, os
+          from datetime import datetime, timezone
+
+          feeds = {
+              "instcombine.xml": ("LLVM InstCombine Good First Issues", "good first issue,llvm:instcombine"),
+              "clang.xml": ("LLVM Clang Frontend Good First Issues", "good first issue,clang:frontend")
+          }
+
+          headers = {
+              "Accept": "application/vnd.github+json",
+              "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
+              "User-Agent": "llvm-rss-generator"
+          }
+
+          for filename, (title, labels) in feeds.items():
+              url = f"https://github.com{urllib.parse.quote(labels)}&per_page=20"
+              req = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(req) as resp:
+                  issues = json.loads(resp.read().decode())
+
+              items = []
+              for issue in issues:
+                  if "pull_request" in issue:
+                      continue
+                  t = html.escape(issue["title"])
+                  link = html.escape(issue["html_url"])
+                  desc = html.escape((issue.get("body") or "")[:500])
+                  dt = datetime.strptime(issue["created_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+                  pub = dt.strftime("%a, %d %b %Y %H:%M:%S GMT")
+                  items.append(f"<item><title>{t}</title><link>{link}</link><guid>{link}</guid><pubDate>{pub}</pubDate><description>{desc}</description></item>")
+
+              rss = f"""<?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0"><channel>
+          <title>{title}</title>
+          <link>https://github.com</link>
+          <description>{title}</description>
+          {''.join(items)}
+          </channel></rss>"""
+
+              with open(filename, "w", encoding="utf-8") as f:
+                  f.write(rss)
+          EOF
       - name: Commit XML feeds
         run: |
           git config user.name "github-actions"
