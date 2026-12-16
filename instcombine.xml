@@ -3,13 +3,7 @@
 <title>LLVM InstCombine Good First Issues</title>
 <link>https://github.com</link>
 <description>LLVM InstCombine Good First Issues</description>
-<item><title>[InstCombine][X86] Handle basic DPPS/D simplifyDemandedVectorEltsIntrinsic folds in X86InstCombineIntrinsic.cpp</title><link>https://github.com/llvm/llvm-project/issues/248993</link><guid>https://github.com/llvm/llvm-project/issues/248993</guid><pubDate>Fri, 04 Dec 2026 17:30:38 GMT</pubDate><description>Use the control immediate arg to determine the demanded src elements
-```
-x86_avx_dp_ps_256
-x86_sse41_dppd
-x86_sse41_dpps
-```
-I&#x27;m hoping we can avoid having to add X86ISD::DP opcode and just handle these in instcombine.</description></item><item><title>[InstCombine][X86] Handle basic PSIGN folds in X86InstCombineIntrinsic.cpp</title><link>https://github.com/llvm/llvm-project/issues/248987</link><guid>https://github.com/llvm/llvm-project/issues/248987</guid><pubDate>Fri, 04 Dec 2026 17:20:26 GMT</pubDate><description>Add some basic handling of the PSIGN intrinsics
+<item><title>[InstCombine][X86] Handle basic PSIGN folds in X86InstCombineIntrinsic.cpp</title><link>https://github.com/llvm/llvm-project/issues/248987</link><guid>https://github.com/llvm/llvm-project/issues/248987</guid><pubDate>Fri, 04 Dec 2026 17:20:26 GMT</pubDate><description>Add some basic handling of the PSIGN intrinsics
 ```
 x86_ssse3_psign_b_128
 x86_ssse3_psign_d_128
