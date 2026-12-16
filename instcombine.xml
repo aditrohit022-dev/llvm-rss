@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+<title>LLVM InstCombine Good First Issues</title>
+<link>https://github.com</link>
+<description>LLVM InstCombine Good First Issues</description>
+<item><title>[InstCombine][X86] Handle basic DPPS/D simplifyDemandedVectorEltsIntrinsic folds in X86InstCombineIntrinsic.cpp</title><link>https://github.com/llvm/llvm-project/issues/248993</link><guid>https://github.com/llvm/llvm-project/issues/248993</guid><pubDate>Fri, 04 Dec 2026 17:30:38 GMT</pubDate><description>Use the control immediate arg to determine the demanded src elements
+```
+x86_avx_dp_ps_256
+x86_sse41_dppd
+x86_sse41_dpps
+```
+I&#x27;m hoping we can avoid having to add X86ISD::DP opcode and just handle these in instcombine.</description></item><item><title>[InstCombine][X86] Handle basic PSIGN folds in X86InstCombineIntrinsic.cpp</title><link>https://github.com/llvm/llvm-project/issues/248987</link><guid>https://github.com/llvm/llvm-project/issues/248987</guid><pubDate>Fri, 04 Dec 2026 17:20:26 GMT</pubDate><description>Add some basic handling of the PSIGN intrinsics
+```
+x86_ssse3_psign_b_128
+x86_ssse3_psign_d_128
+x86_ssse3_psign_w_128
+x86_avx2_psign_b
+x86_avx2_psign_d
+x86_avx2_psign_w
+```
+(Don&#x27;t bother with the mmx variants).
+ ```
+PSIGN(X,X) -&gt; llvm.abs(X, nopoison)
+PSIGN(X,0) -&gt; 0
+PSIGN(X,+) -&gt; X
+PSIGN(X,-) -&gt; -X
+```
++ basic simplifyDemandedVectorEltsIntrinsic handling (inc for 0/+/- cases derived by KnownBits)
+
+I&#x27;m hoping we can avoid having to add X86ISD::PSIGN opcode and just handle these in instcombine.</description></item><item><title>`pext(x &amp; m, m)` -&gt; `pext(x, m)`</title><link>https://github.com/llvm/llvm-project/issues/204945</link><guid>https://github.com/llvm/llvm-project/issues/204945</guid><pubDate>Sat, 20 Jun 2026 19:12:40 GMT</pubDate><description>[C Godbolt](https://c.godbo.lt/#z:OYLghAFBqd5QCxAYwPYBMCmBRdBLAF1QCcAaPECAMzwBtMA7AQwFtMQByARg9KtQYEAysib0QXACx8BBAKoBnTAAUAHpwAMvAFYTStJg1AB9U8lJL6yAngGVG6AMKpaAVxYMQAJgDspBwAyeAyYAHLuAEaYxCAArKQADqgKhLYMzm4e3gDMicmpAkEh4SxRMfGWmNZpQgRMxAQZ7p6%2BFphWNgK19QRFYZHRcRZ1DU1ZXrkKI73B/aWDsQCUFqiuxMjsHACkE8HIblgA1FvZjngsLMEExMEAdAgn2FsaAII72XsHmMenU/iC90ezzer1cVwAbJJjARDlgGEpjCwmAoANbGKjEVAsRHIlEQMGCSHQw6qUiHAkEIkwliLY4%2BABCwMOzMOxEwBDWDEOxgSmFUBGMrkhEFUxy84MOLDJNJOjNeWx8ABFgRxlrROLFeJ4OFpSKhOI5DgpVut</description></item><item><title>missed optimization of and + csel + sub</title><link>https://github.com/llvm/llvm-project/issues/201328</link><guid>https://github.com/llvm/llvm-project/issues/201328</guid><pubDate>Wed, 03 Jun 2026 11:44:58 GMT</pubDate><description>the case I find:
+https://alive2.llvm.org/ce/z/eVF5DP
+
+general version:
+https://alive2.llvm.org/ce/z/jv3rGf</description></item><item><title>[InstCombine] SimplifyDemandedFPClass - add DemandedElts demanded vector elements argument</title><link>https://github.com/llvm/llvm-project/issues/174143</link><guid>https://github.com/llvm/llvm-project/issues/174143</guid><pubDate>Thu, 01 Jan 2026 14:43:20 GMT</pubDate><description>computeKnownFPClass already accepts a `const APInt &amp;DemandedElts` argument to allow us to specify demanded vector elements (or `APInt(1,1)` for scalar/scalable types) - and has a simple computeKnownFPClass wrapper for when the DemandedElts arg wasn&#x27;t necessary/available.
+
+We need to add similar handling and wrappers to SimplifyDemandedFPClass to allow us to improve vector analysis and optimisation (shufflevector, insertelement, extractelement etc.).
+
+CC @arsenm </description></item><item><title>Missed optimization: (%1 &lt;= ~%0) &amp;&amp; (%0 &gt; ~%1) ==&gt; false</title><link>https://github.com/llvm/llvm-project/issues/141479</link><guid>https://github.com/llvm/llvm-project/issues/141479</guid><pubDate>Mon, 26 May 2025 11:39:48 GMT</pubDate><description>The following reduced IR is derived from https://github.com/Cisco-Talos/clamav/blob/6c508107355bca613ffe7b0d2a4deb7636940a87/libclamav/pe.c#L2765
+
+Godbolt: https://godbolt.org/z/d441Gcjdr
+alive2 proof: https://alive2.llvm.org/ce/z/7BfGRs
+
+```llvm
+define i1 @src(i32 %0, i32 %1) local_unnamed_addr #0 {
+common.ret:
+  %2 = xor i32 %0, -1
+  %3 = icmp ule i32 %1, %2
+  %4 = xor i32 %1, -1
+  %5 = icmp ugt i32 %0, %4
+  %common.ret.op = and i1 %3, %5
+  ret i1 %common.ret.op
+}
+```
+
+expected:
+```llvm
+define</description></item><item><title>Missed Optimization: max(max(x, c1) &lt;&lt; c2, c3) —&gt; max(x &lt;&lt; c2, c3) when c3 &gt;= c1 * 2 ^ c2</title><link>https://github.com/llvm/llvm-project/issues/139786</link><guid>https://github.com/llvm/llvm-project/issues/139786</guid><pubDate>Tue, 13 May 2025 20:08:57 GMT</pubDate><description>```llvm
+define i8 @src(i8 %arg0) {
+  %1 = call i8 @llvm.umax.i8(i8 %arg0, i8 1)
+  %2 = shl nuw i8 %1, 1
+  %3 = call i8 @llvm.umax.i8(i8 %2, i8 16)
+  %4 = icmp sgt i8 %1, -1
+  %5 = select i1 %4, i8 %3, i8 -1
+  ret i8 %3
+}
+
+define i8 @tgt(i8 %arg0) {
+  %1 = shl nuw i8 %arg0, 1
+  %2 = call i8 @llvm.umax.i8(i8 %1, i8 16)
+  %3 = icmp sgt i8 %2, -1
+  %4 = select i1 %3, i8 %2, i8 -1
+  ret i8 %2
+}
+```
+Alive2: https://alive2.llvm.org/ce/z/on2tJE
+
+Found this pattern at: https://github.com/dtcxzyw/llvm-opt</description></item><item><title>Funnel shift in 64-bit doesn&#x27;t get matched to an intrinsic</title><link>https://github.com/llvm/llvm-project/issues/138334</link><guid>https://github.com/llvm/llvm-project/issues/138334</guid><pubDate>Fri, 02 May 2025 20:14:42 GMT</pubDate><description>Yes I know this has two cases of subpar optimization: One where the funnel shift is 64-bit based, and the other is left funnel shifts that can be converted to a right funnel shift. This one is about the latter. However, this was lifted from one of gcc&#x27;s test suites. 
+
+https://godbolt.org/z/Yd63ed3sv</description></item><item><title>Failure to recognise unnecessary sext for add+cmp</title><link>https://github.com/llvm/llvm-project/issues/130088</link><guid>https://github.com/llvm/llvm-project/issues/130088</guid><pubDate>Thu, 06 Mar 2025 12:24:21 GMT</pubDate><description>Pulled out #76524 - we fail to recognize that extension is unnecessary and that the trunc is nsw
+
+```ll
+define i8 @src(i16 noundef %x) {
+entry:
+  %conv = sext i16 noundef %x to i128
+  %add = add i128 %conv, 128
+  %or.cond.i = icmp ult i128 %add, 256
+  assume i1 %or.cond.i
+  %conv1 = trunc i16 noundef %x to i8
+  ret i8 %conv1
+}
+=&gt;
+define i8 @tgt(i16 noundef %x) {
+entry:
+  %add = add i16 noundef %x, 128
+  %or.cond.i = icmp ult i16 %add, 256
+  assume i1 %or.cond.i
+  %conv1 = trunc nsw i16 noundef %</description></item><item><title>[InstCombine] Failure to factorize `add`/`sub` and `max`/`min` using distributivity</title><link>https://github.com/llvm/llvm-project/issues/92433</link><guid>https://github.com/llvm/llvm-project/issues/92433</guid><pubDate>Thu, 16 May 2024 17:38:35 GMT</pubDate><description>[alive proof](https://alive2.llvm.org/ce/z/2t4UfC)
+
+```rust
+use std::cmp::max;
+use std::cmp::min;
+
+// * `(a umin c) umax (b umin c) =&gt; (a umax b) umin c`
+#[no_mangle]
+pub fn src1(a: u32, b: u32, c: u32) -&gt; u32 {
+    max(min(a, c), min(b, c))
+}
+#[no_mangle]
+pub fn tgt1(a: u32, b: u32, c: u32) -&gt; u32 {
+    min(max(a, b), c)
+}
+
+// * `(a umax c) umin (b umax c) =&gt; (a umin b) umax c`
+#[no_mangle]
+pub fn src2(a: u32, b: u32, c: u32) -&gt; u32 {
+    min(max(a, c), max(b, c))
+}
+#[no_ma</description></item><item><title>[InstCombine] Missed optimization : fold `switch(rol(a, c))`</title><link>https://github.com/llvm/llvm-project/issues/86161</link><guid>https://github.com/llvm/llvm-project/issues/86161</guid><pubDate>Thu, 21 Mar 2024 17:58:05 GMT</pubDate><description>Alive2 proof: https://alive2.llvm.org/ce/z/uPJXhH
+
+### Motivating example 
+
+```llvm
+define i64 @src(i64 %a) #0 {
+entry:
+  %rol = call i64 @llvm.fshl.i64(i64 %a, i64 %a, i64 62)
+  switch i64 %rol, label %default [
+    i64 0, label %trap.exit
+    i64 5, label %trap.exit
+  ]
+
+default:
+  call void @dummy()
+  br label %trap.exit
+
+trap.exit:
+  ret i64 0
+}
+```
+can be folded to:
+```llvm
+define i64 @tgt(i64 %a) #0 {
+entry:
+  switch i64 %a, label %default [
+    i64 0, label %trap</description></item><item><title>missed fold: (X * 0.0) * constant =&gt; X * 0.0</title><link>https://github.com/llvm/llvm-project/issues/85241</link><guid>https://github.com/llvm/llvm-project/issues/85241</guid><pubDate>Thu, 14 Mar 2024 15:23:09 GMT</pubDate><description>https://alive2.llvm.org/ce/z/bKDTJd
+https://godbolt.org/z/v1qYrb5Ka
+
+```llvm
+define float @src(float %0) {
+entry:
+  %1 = fmul float %0, 0.000000e+00
+  %2 = fmul float %1, 3.000000e+00
+  ret float %2
+}
+
+define float @tgt(float %0) {
+entry:
+  %1 = fmul float %0, 0.000000e+00
+  ret float %1
+}
+```
+
+@jayfoad @regehr 
+</description></item><item><title>[InstCombine] Missed optimization: fail to fold `(A &gt;&gt; C1) Pred C2` if `shr` is used multiple times</title><link>https://github.com/llvm/llvm-project/issues/83430</link><guid>https://github.com/llvm/llvm-project/issues/83430</guid><pubDate>Thu, 29 Feb 2024 14:21:13 GMT</pubDate><description>Alive2 proof: https://alive2.llvm.org/ce/z/4JKW9d
+
+### Motivating example 
+
+```llvm
+define i1 @src(i32 %a){
+entry:
+  %div = ashr exact i32 %a, 3
+  call void @use(i32 %div)
+  %cmp = icmp slt i32 %div, 15
+  ret i1 %cmp
+}
+```
+can be folded to:
+```llvm
+define i1 @tgt(i32 %a) {
+  %div = ashr exact i32 %a, 3
+  call void @use(i32 %div)
+  %cmp = icmp slt i32 %a, 120
+  ret i1 %cmp
+}
+```
+This enables more optimizations for the other user of `shr` as I observe in benchmark.
+Unsigned </description></item><item><title>Suboptimal instruction sequence when operands are reordered</title><link>https://github.com/llvm/llvm-project/issues/57255</link><guid>https://github.com/llvm/llvm-project/issues/57255</guid><pubDate>Fri, 19 Aug 2022 22:25:58 GMT</pubDate><description>```c
+int foo(int t) {
+    return t - (1 - 5 * t);
+}
+
+int bar(int t) {
+    return t - 1 + 5 * t;
+}
+
+int baz(int t) {
+    return t + 5 * t - 1;
+}
+```
+
+$ riscv64-clang -O3
+
+```asm
+        .text
+        .attribute      4, 16
+        .attribute      5, &quot;rv64i2p0_m2p0_a2p0_f2p0_d2p0_c2p0&quot;
+        .file   &quot;example.c&quot;
+        .globl  foo                             # -- Begin function foo
+        .p2align        1
+        .type   foo,@function
+foo:                                </description></item><item><title>Improve bitfield arithmetic</title><link>https://github.com/llvm/llvm-project/issues/33874</link><guid>https://github.com/llvm/llvm-project/issues/33874</guid><pubDate>Fri, 08 Sep 2017 11:38:21 GMT</pubDate><description>|  |  |
+| --- | --- |
+| Bugzilla Link | [34526](https://llvm.org/bz34526) |
+| Version | trunk |
+| OS | Windows NT |
+| CC | @alexey-bataev,@legrosbuffle,@rotateright |
+
+## Extended Description 
+We could improve math ops on irregular bitfields with the relevant SWAR style patterns:
+```c
+struct Counters {
+  unsigned a:7;
+  unsigned b:16;
+  unsigned c:9;
+};
+
+Counters IncCounters(Counters x) {
+  x.a++;
+  x.b++;
+  x.c++;
+  return x;
+}
+
+Counters AddCounters(Counters x, Counters y</description></item><item><title>[X86][SSE] Recognise v2i64 comparison patterns</title><link>https://github.com/llvm/llvm-project/issues/32961</link><guid>https://github.com/llvm/llvm-project/issues/32961</guid><pubDate>Tue, 27 Jun 2017 16:16:53 GMT</pubDate><description>|  |  |
+| --- | --- |
+| Bugzilla Link | [33614](https://llvm.org/bz33614) |
+| Version | trunk |
+| OS | Windows NT |
+| CC | @nikic,@rotateright |
+
+## Extended Description 
+Before SSE41/SSE42, the only way to compare eq/gt v2i64 vectors was to use the v4i32 intrinsics:
+```
+__m128i alt_cmpeq_epi64(__m128i a, __m128i b) {
+  __m128i c = _mm_cmpeq_epi32(a, b);
+  return _mm_and_si128( c, _mm_shuffle_epi32( c, _MM_SHUFFLE(2,3,0,1) ) );
+}
+
+__m128i alt_cmpgt_epi64(__m128i a, __m128i b) {
+ </description></item>
+</channel></rss>

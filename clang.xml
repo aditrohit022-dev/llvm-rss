@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+<title>LLVM Clang Frontend Good First Issues</title>
+<link>https://github.com</link>
+<description>LLVM Clang Frontend Good First Issues</description>
+<item><title>[clang] add __builtin_elementwise_mulh</title><link>https://github.com/llvm/llvm-project/issues/243467</link><guid>https://github.com/llvm/llvm-project/issues/243467</guid><pubDate>Tue, 17 Nov 2026 13:01:41 GMT</pubDate><description>llvm.umulh and llvm.smulh already exist, but there is no way to emit them from C/C++ frontend.
+
+InstCombine is not always able to recognize manually created mulh patterns.</description></item><item><title>[Clang] Wrong storage size for tentative array completed by later extern</title><link>https://github.com/llvm/llvm-project/issues/242842</link><guid>https://github.com/llvm/llvm-project/issues/242842</guid><pubDate>Sun, 15 Nov 2026 15:03:48 GMT</pubDate><description>A tentative definition of an incomplete array whose size is completed by a later extern declaration is emitted with storage for only one element (the fallback for a never-completed array), while sizeof correctly uses the completed type. Writes within the declared bounds can go past the object:
+
+```c
+int b[];
+extern int b[3];
+
+int main(void) {
+    for (unsigned i = 0; i &lt; sizeof b / sizeof b[0]; i++)  /* sizeof b == 12, sizeof b[0] == 4 */
+        b[i] = 1;  /* but storage is only created for b[0</description></item><item><title>constant evaluator loses track of most-derived array information when reconstructing `LValue` from `APValue`</title><link>https://github.com/llvm/llvm-project/issues/223064</link><guid>https://github.com/llvm/llvm-project/issues/223064</guid><pubDate>Fri, 11 Sep 2026 21:17:47 GMT</pubDate><description>[Testcase](https://godbolt.org/z/v8fa8e3Kz):
+```c++
+struct A { int n; };
+struct B : A {} b[2];
+
+constexpr int *f() {
+  // Loses MostDerived array information.
+  A *p = b;
+  return &amp;static_cast&lt;B*&gt;(p)[1].n;
+}
+
+static_assert(f() == &amp;b[1].n);
+```
+Clang incorrectly rejects:
+```console
+&lt;source&gt;:10:15: error: static assertion expression is not an integral constant expression
+   10 | static_assert(f() == &amp;b[1].n);
+      |               ^~~~~~~~~~~~~~
+&lt;source&gt;:7:11: note: cannot access base class of poi</description></item><item><title>[clang] Redundant elaborated-type keyword leaks into printed type names (aka, PrintingPolicy::SuppressTagKeyword ignored)</title><link>https://github.com/llvm/llvm-project/issues/219679</link><guid>https://github.com/llvm/llvm-project/issues/219679</guid><pubDate>Sat, 29 Aug 2026 13:07:42 GMT</pubDate><description>### Summary
+
+Since the elaborated-type keyword moved from `ElaboratedType` onto the type nodes themselves (#147835 and follow-ups), a *redundant* `typename` / `struct` / `class` / `enum` in the spelling of a type survives into the printed name. Two places are affected:
+
+1. **Diagnostics.** `aka &#x27;...&#x27;` now reproduces the keyword, so the same type prints differently depending on how the alias that named it was spelled.
+2. **`TypePrinter`.** The print sites that emit the keyword do not consult `Pri</description></item><item><title>`__builtin_bit_cast` of an ext_vector element yields lane 0 at run time, disagreeing with constant evaluation</title><link>https://github.com/llvm/llvm-project/issues/219531</link><guid>https://github.com/llvm/llvm-project/issues/219531</guid><pubDate>Fri, 28 Aug 2026 17:01:07 GMT</pubDate><description>### Summary
+
+`__builtin_bit_cast(uint32_t, v.y)`, where `v` has an `ext_vector_type`, produces the bits of
+**lane 0** rather than lane 1. Every element accessor is affected — `.x` happens to be correct only
+because it *is* lane 0 — and the subscript form `v[1]` is wrong the same way.
+
+The constant evaluator handles the identical expression correctly, so the same source has two
+different answers in one translation unit: the `static_assert`s in the repro all pass while the
+`printf`s all print `3f8</description></item><item><title>[clang] Add thousands-separator to &quot;cannot allocate array; evaluated array bound [...] exceeds the limit&quot; diagnostic</title><link>https://github.com/llvm/llvm-project/issues/211770</link><guid>https://github.com/llvm/llvm-project/issues/211770</guid><pubDate>Fri, 24 Jul 2026 11:38:53 GMT</pubDate><description>E.g. for
+
+```c++
+constexpr int foo() {
+  auto p = new int[1&#x27;048&#x27;577];
+  delete[] p;
+  return 0;
+}
+static_assert(foo() == 0);
+```
+
+we emit
+```console
+a.cpp:10:15: error: static assertion expression is not an integral constant expression
+   10 | static_assert(foo() == 0);
+      |               ^~~~~~~~~~
+a.cpp:5:20: note: cannot allocate array; evaluated array bound 1048577 exceeds the limit (1048576); use &#x27;-fconstexpr-steps&#x27; to
+      increase this limit
+    5 |   auto p = new int[1&#x27;048&#x27;577];
+    </description></item><item><title>[Clang] Assertion failure in SemaInit.cpp when parsing variable declaration with empty __asm__ label and parenthesized initializer</title><link>https://github.com/llvm/llvm-project/issues/205320</link><guid>https://github.com/llvm/llvm-project/issues/205320</guid><pubDate>Tue, 23 Jun 2026 11:42:48 GMT</pubDate><description>Description:
+Hi LLVM team,
+
+I found another assertion failure in Clang (assertions trunk). When declaring a variable with an empty __asm__(&quot;&quot;) label followed by a parenthesized initializer, Clang correctly diagnoses the empty string literal but then crashes during the initialization sequence.
+
+Thank you again for your hard work and dedication to improving Clang! Please let me know if you need any further information or testing on my end.
+
+Steps to Reproduce:
+Source Code (crash.c):
+
+```c
+char hel</description></item><item><title>Clang 22 and 23: std::same_as  ignores access specifiers</title><link>https://github.com/llvm/llvm-project/issues/201911</link><guid>https://github.com/llvm/llvm-project/issues/201911</guid><pubDate>Fri, 05 Jun 2026 19:02:40 GMT</pubDate><description>The following code fails to compile with clang 22 and clang trunk, but compiles successfully with clang 21 and gcc 15, 16:
+
+Compiler explorer link: https://godbolt.org/z/jdcbq1Gj9
+
+Code:
+
+```c++
+#include &lt;concepts&gt;
+
+template&lt;typename T&gt;
+struct GetThing {
+    static_assert(false, &quot;no match&quot;);
+};
+
+template&lt;typename T&gt;
+    requires std::same_as&lt;typename T::T, bool&gt;
+struct GetThing&lt;T&gt; {
+    static constexpr const bool value = true;
+};
+
+template&lt;typename T&gt;
+    requires std::same_as&lt;typename T::TT, i</description></item><item><title>performance optimization: special-case deduction for variables of type `auto`</title><link>https://github.com/llvm/llvm-project/issues/186274</link><guid>https://github.com/llvm/llvm-project/issues/186274</guid><pubDate>Thu, 12 Mar 2026 23:01:58 GMT</pubDate><description>General-purpose `auto` deduction involves some [heavy machinery](https://github.com/llvm/llvm-project/blob/2d70dbdb357d2b4080b30d35a105442337bc1fdd/clang/lib/Sema/SemaTemplateDeduction.cpp#L5193): we synthesize a template, perform a substitution on the type, perform deduction against the substituted type, perform another substitution, and so on. All of that adds up to [a significant fraction of the total compile time](https://hachyderm.io/@lritter@mastodon.gamedev.place/116216130998393300) if `a</description></item><item><title>Clang elides the wrong part of the template type in error message.</title><link>https://github.com/llvm/llvm-project/issues/180046</link><guid>https://github.com/llvm/llvm-project/issues/180046</guid><pubDate>Thu, 05 Feb 2026 22:24:15 GMT</pubDate><description>Repro: https://godbolt.org/z/9bYzd3WPG
+
+Error message:`error: no viable conversion from returned value of type &#x27;S3&lt;S2&lt;...&gt;&gt;&#x27; to function return type &#x27;S3&lt;S2&lt;...&gt;&gt;&#x27;`
+
+Expected: `error: no viable conversion from returned value of type &#x27;S3&lt;const S2&lt;int&gt;&gt;&#x27; to function return type &#x27;S3&lt;S2&lt;int&gt;&gt;&#x27;`</description></item><item><title>[Clang] Assertion failure in DiagnoseImmediateEscalatingReason: `FD-&gt;hasBody() &amp;&amp; &quot;expected the function to have a body&quot;`</title><link>https://github.com/llvm/llvm-project/issues/176710</link><guid>https://github.com/llvm/llvm-project/issues/176710</guid><pubDate>Mon, 19 Jan 2026 09:00:33 GMT</pubDate><description>***Generated by fuzzer.***
+Clang trunk crashed and goes back to 20.1 with `-std=c++23` flag.
+Compiler Explorer: https://godbolt.org/z/4T65c5x1c
+
+## Program
+
+```c++
+consteval void trigger_defect();
+template &lt; int &gt; struct C {
+public:
+  static void f() {
+    auto lambda = [](auto &amp;&amp;obj) -&gt; decltype(0) {
+      trigger_defect();
+    };
+    lambda(0);
+  }
+};
+int main() {
+  C&lt;1&gt;::f();
+}
+```
+
+## Stack Dump
+
+```
+&lt;source&gt;:8:5: error: call to immediate function &#x27;C&lt;1&gt;::f()::(lambda)::operator()&lt;int&gt;&#x27; is no</description></item><item><title>[clang]Crash in `getASTRecordLayout` when a class template has a field of type `decltype(&amp;static data member)`</title><link>https://github.com/llvm/llvm-project/issues/175934</link><guid>https://github.com/llvm/llvm-project/issues/175934</guid><pubDate>Wed, 14 Jan 2026 12:08:19 GMT</pubDate><description>The following code causes crash on x86-64 clang(assertions) since 12.0.0, also reproduces on trunk, GCC/EDG/MSVC do not report an error:
+
+### Minimal Reproduction https://godbolt.org/z/Mn7sbxv6x
+
+```cpp
+template &lt;class T&gt;
+struct Y {
+  static const int e = 1;
+  decltype(&amp;e) g;
+};
+
+int main() {
+  Y&lt;int&gt; y;
+}
+```
+
+Possibly related to #110041 because both involve `decltype(&amp;static data member)`. In my view, these crashes appear to be separate issues, not the same root cause:
+- #110041: crashes in Co</description></item><item><title>Presence of trailing return type in generic lambda defined within function template disables constexpr operator()</title><link>https://github.com/llvm/llvm-project/issues/174514</link><guid>https://github.com/llvm/llvm-project/issues/174514</guid><pubDate>Tue, 06 Jan 2026 01:38:52 GMT</pubDate><description>When a generic lambda is defined within a function template and given a trailing return type that is not a _placeholder-type-specifier_, invoking `(lambda)::operator()` is no longer a constant expression. It compiles if the trailing return type is removed or the enclosing function is made into a non-template. Tested with Clang trunk with `-std=c++26`. Compiles on GCC trunk. https://godbolt.org/z/b5qsrrahv
+
+```cpp
+template&lt;class&gt;
+void foo() {
+  constexpr auto bar = [](auto) -&gt; int {
+    return 0;</description></item><item><title>[Clang][Regression] CTAD failure for alias template with non-type template argument</title><link>https://github.com/llvm/llvm-project/issues/167513</link><guid>https://github.com/llvm/llvm-project/issues/167513</guid><pubDate>Tue, 11 Nov 2025 14:35:39 GMT</pubDate><description>Consider the following C++20 code:
+```c++
+template &lt;class T, T&gt;
+struct A {};
+
+template &lt;class T&gt;
+using AA = A&lt;T, T{}&gt;;
+
+AA&lt;int&gt; a;
+AA b{a};
+```
+
+Error since Clang trunk:
+```console
+&lt;source&gt;:8:4: error: no viable constructor or deduction guide for deduction of template arguments of &#x27;AA&#x27;
+    8 | AA b{a};
+      |    ^
+&lt;source&gt;:5:1: note: candidate template ignored: deduced type &#x27;A&lt;[...], int{}&gt;&#x27; of 1st parameter does not match adjusted type &#x27;A&lt;[...], int{} aka 0&gt;&#x27; of argument [with T = int]
+    5 |</description></item><item><title>Missing changes for WG14 N3622</title><link>https://github.com/llvm/llvm-project/issues/166623</link><guid>https://github.com/llvm/llvm-project/issues/166623</guid><pubDate>Wed, 05 Nov 2025 19:43:09 GMT</pubDate><description>8e60adcaafbd5b6859f54879496e017dd218e541 implemented part of the paper, but missed &quot;shall not contain a definition of a modifiable object with static or thread storage duration&quot; from the removed text. e.g., we still diagnose this:
+```
+inline void f(void) {
+  static int x; // warning: on-constant static local variable in inline function may be different in different files
+}
+```
+https://godbolt.org/z/PhK6YvYnP
+
+This should be accepted in C2y mode and claimed as an extension in earlier language mod</description></item><item><title>guarded_by attributes not supported using c++11 style</title><link>https://github.com/llvm/llvm-project/issues/158116</link><guid>https://github.com/llvm/llvm-project/issues/158116</guid><pubDate>Thu, 11 Sep 2025 16:59:16 GMT</pubDate><description>```c++
+#include &lt;mutex&gt;
+
+class Foo {
+    std::mutex m;
+    int y __attribute__((guarded_by(m)));
+    int z [[clang::guarded_by(m)]];
+};
+```
+```
+&lt;source&gt;:6:13: warning: unknown attribute &#x27;clang::guarded_by&#x27; ignored [-Wunknown-attributes]
+    6 |     int z [[clang::guarded_by(m)]];
+      |             ^~~~~~~~~~~~~~~~~
+```</description></item><item><title>[Clang] Allow __builtin_fma/fmaf/fmal to be used in a constant expression</title><link>https://github.com/llvm/llvm-project/issues/154747</link><guid>https://github.com/llvm/llvm-project/issues/154747</guid><pubDate>Thu, 21 Aug 2025 12:33:42 GMT</pubDate><description>Building on #152455 - now that __builtin_elementwise_fma can be used with constexpr, the scalar __builtin_fma/fmaf/fmal/f16/f128 entries should be able to use the same codepaths.</description></item><item><title>[Clang] Explain satisfaction failure for more type traits</title><link>https://github.com/llvm/llvm-project/issues/141911</link><guid>https://github.com/llvm/llvm-project/issues/141911</guid><pubDate>Thu, 29 May 2025 08:19:37 GMT</pubDate><description>Last week, we added the scaffolding for clang to explain _why_ a standard type trait is not satisfied - when used either in a `static_assert` or as atomic constraint, in `Sema::DiagnoseTypeTraitDetails` (#141238)
+
+https://gcc.godbolt.org/z/xb7PcxzTx
+
+So far, this has only been done for `std::is_trivially_relocatable`.
+
+There are plenty of type traits that could benefit from additional diagnostics
+https://eel.is/c++draft/type.traits#meta.type.synop 
+
+I figure adding support for more type traits (</description></item><item><title>`[[gnu::weak]]` disables constant evaluation of constexpr variables in C++14</title><link>https://github.com/llvm/llvm-project/issues/141797</link><guid>https://github.com/llvm/llvm-project/issues/141797</guid><pubDate>Wed, 28 May 2025 16:23:17 GMT</pubDate><description>GCC and Clang disagree on their handling of `[[gnu::weak]]` before C++17 https://gcc.godbolt.org/z/s7q67vqjz
+
+```cpp
+struct S { static constexpr int var = 0; };
+[[gnu::weak]] constexpr int S::var;
+static constexpr int usage = S::var;
+```
+
+While it would be unsafe to constant-fold this code, it should be fine to constant-evaluate it, for consistency with GCC
+
+In `static bool evaluateVarDeclInit` (ExprConstant.cpp), and in `static bool CheckWeak` (`Interp.cpp`), we should allow constant evaluation</description></item><item><title>[OpenMP] Assertion `llvm::isUIntN(BitWidth, val) &amp;&amp; &quot;Value is not an N-bit unsigned value&quot;&#x27; failed.</title><link>https://github.com/llvm/llvm-project/issues/139268</link><guid>https://github.com/llvm/llvm-project/issues/139268</guid><pubDate>Fri, 09 May 2025 14:03:30 GMT</pubDate><description>Reproducible on Godbolt:
+https://godbolt.org/z/xzM7oEf33
+```cpp
+void f(void) {
+#pragma omp unroll partial(0xFFFFFFFFF)
+  for (int i = 0; i &lt; 10; i++)
+    ;
+}
+```</description></item>
+</channel></rss>
