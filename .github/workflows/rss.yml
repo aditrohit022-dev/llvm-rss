@@ -31,7 +31,8 @@ jobs:
               "User-Agent": "llvm-rss-generator"
           }
 
-          api_base = "https://github.com" + "/repos/llvm/llvm-project/issues?state=open&labels="
+          host = "api." + "github.com"
+          api_base = f"https://{host}/repos/llvm/llvm-project/issues?state=open&labels="
 
           for filename, (title, labels) in feeds.items():
               url = api_base + urllib.parse.quote(labels) + "&per_page=20"
