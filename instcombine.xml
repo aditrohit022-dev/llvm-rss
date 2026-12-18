@@ -5,8 +5,8 @@
 <description>LLVM InstCombine Good First Issues</description>
 <item>
   <title>[InstCombine] Test Notification 1</title>
-  <link>https://github.com</link>
-<guid>https://github.com</guid>
+  <link>https://github.com/llvm/llvm-project/issues/999999</link>
+<guid>https://github.com/llvm/llvm-project/issues/999999</guid>
   
   <pubDate>Fri, 18 Dec 2026 10:50:00 GMT</pubDate>
   <description>Testing IFTTT push notification delivery.</description>
