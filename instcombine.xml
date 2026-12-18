@@ -3,18 +3,8 @@
 <title>LLVM InstCombine Good First Issues</title>
 <link>https://github.com</link>
 <description>LLVM InstCombine Good First Issues</description>
-<item>
-  <title>[InstCombine] Test Notification 1</title>
-  <link>https://github.com/llvm/llvm-project/issues/999999</link>
-<guid>https://github.com/llvm/llvm-project/issues/999999</guid>
-  
-  <pubDate>Fri, 18 Dec 2026 10:50:00 GMT</pubDate>
-  <description>Testing IFTTT push notification delivery.</description>
-</item>
-<item><title>[InstCombine][X86] Handle basic PSIGN folds in X86InstCombineIntrinsic.cpp</title>...
+<item><title>[InstCombine][X86] Handle basic PSIGN folds in X86InstCombineIntrinsic.cpp</title><link>https://github.com/llvm/llvm-project/issues/248987</link><guid>https://github.com/llvm/llvm-project/issues/248987</guid><pubDate>Fri, 04 Dec 2026 17:20:26 GMT</pubDate><description>Add some basic handling of the PSIGN intrinsics
 ```
-
- 
 x86_ssse3_psign_b_128
 x86_ssse3_psign_d_128
 x86_ssse3_psign_w_128
@@ -28,7 +18,7 @@ PSIGN(X,X) -&gt; llvm.abs(X, nopoison)
 PSIGN(X,0) -&gt; 0
 PSIGN(X,+) -&gt; X
 PSIGN(X,-) -&gt; -X
-``•
+```
 + basic simplifyDemandedVectorEltsIntrinsic handling (inc for 0/+/- cases derived by KnownBits)
 
 I&#x27;m hoping we can avoid having to add X86ISD::PSIGN opcode and just handle these in instcombine.</description></item><item><title>`pext(x &amp; m, m)` -&gt; `pext(x, m)`</title><link>https://github.com/llvm/llvm-project/issues/204945</link><guid>https://github.com/llvm/llvm-project/issues/204945</guid><pubDate>Sat, 20 Jun 2026 19:12:40 GMT</pubDate><description>[C Godbolt](https://c.godbo.lt/#z:OYLghAFBqd5QCxAYwPYBMCmBRdBLAF1QCcAaPECAMzwBtMA7AQwFtMQByARg9KtQYEAysib0QXACx8BBAKoBnTAAUAHpwAMvAFYTStJg1AB9U8lJL6yAngGVG6AMKpaAVxYMQAJgDspBwAyeAyYAHLuAEaYxCAArKQADqgKhLYMzm4e3gDMicmpAkEh4SxRMfGWmNZpQgRMxAQZ7p6%2BFphWNgK19QRFYZHRcRZ1DU1ZXrkKI73B/aWDsQCUFqiuxMjsHACkE8HIblgA1FvZjngsLMEExMEAdAgn2FsaAII72XsHmMenU/iC90ezzer1cVwAbJJjARDlgGEpjCwmAoANbGKjEVAsRHIlEQMGCSHQw6qUiHAkEIkwliLY4%2BABCwMOzMOxEwBDWDEOxgSmFUBGMrkhEFUxy84MOLDJNJOjNeWx8ABFgRxlrROLFeJ4OFpSKhOI5DgpVut</description></item><item><title>missed optimization of and + csel + sub</title><link>https://github.com/llvm/llvm-project/issues/201328</link><guid>https://github.com/llvm/llvm-project/issues/201328</guid><pubDate>Wed, 03 Jun 2026 11:44:58 GMT</pubDate><description>the case I find:
